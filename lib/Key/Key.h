@@ -20,7 +20,8 @@ private:
     int threshold;
 
     int strain = 2000;
-    int filterAlpha = 0.5;
+
+    float filterAlpha = 0.85; 
 
     bool isPlaying;
     int basePressure = 0;
@@ -28,12 +29,15 @@ private:
     bool pressureLock = false;
 
     // bend values
-    int prevTouchValue = 0;
+    float prevTouchValue = 0;
     unsigned long prevTime = 0;
     int16_t currentBend = 0;
     int16_t targetBend = 0;
+    
+    int16_t lastSentBend = 0; 
+
     bool isCorrecting = false;
-    float correctionSpeed = 0.1; 
+    float correctionSpeed = 0.15;
 
     // delta rate
     float rateThreshold = 50.0;       
@@ -66,27 +70,31 @@ public:
         
         if (newtouchValue < 0) newtouchValue = 0;
 
-        int touchValue = filterAlpha * prevTouchValue + (1 - filterAlpha) * newtouchValue; 
+        // IIR
+        float touchValue = (filterAlpha * prevTouchValue) + ((1.0 - filterAlpha) * (float)newtouchValue);
         prevTouchValue = touchValue;
+
+        int iTouchValue = (int)touchValue;
 
         if (millis() - lastDebounceTime > debounceDelay)
         {
-            if (touchValue > threshold && !isPlaying)
+            if (iTouchValue > threshold && !isPlaying)
             {
                 int velocity = (bowValue == 0) ? 1 : bowValue;
                 MIDI.noteOn(note, velocity, channel);
                 isPlaying = true;
                 pressStartTime = millis();
                 pressureLock = false;
-                if(DEBUG_MODE) Serial.println("Note On: " + String(note) + " Val:" + String(touchValue));
+                if(DEBUG_MODE) Serial.println("Note On: " + String(note));
                 lastDebounceTime = millis();
             }
-            else if (touchValue <= threshold && isPlaying)
+            else if (iTouchValue <= threshold && isPlaying)
             {
                 MIDI.noteOff(note, 0, channel);
                 isPlaying = false;
                 pressureLock = false;
                 MIDI.pitchBend(0., channel);
+                lastSentBend = 0;
                 if(DEBUG_MODE) Serial.println("Note Off: " + String(note));
                 lastDebounceTime = millis();
             }
@@ -99,39 +107,41 @@ public:
             {
                 if (millis() - pressStartTime > 300)
                 {
-                    basePressure = touchValue;
+                    basePressure = iTouchValue;
                     pressureLock = true;
                 }
             }
             else
             {
-                int delta = touchValue - basePressure;
+                int delta = iTouchValue - basePressure;
 
-                unsigned long currentTime = millis();
-                float rateOfChange = 0.0;
-                if (prevTime > 0 && currentTime > prevTime)
-                {
-                    rateOfChange = (float)(touchValue - prevTouchValue) / (currentTime - prevTime);
-                }
-                prevTouchValue = touchValue;
-                prevTime = currentTime;
-
-                // bend calculation
-                if (abs(delta) > 2) 
+                // delta calculate & dead zone
+                if (abs(delta) > 1) 
                 {
                     int16_t bend;
+
+                    int maxPress = 10; 
+                    int maxRelease = -8;
+
                     if (delta > 0)
                     {
-                        // bending upward
-                        bend = map(delta, 0, 20, 0, 8191 - strain / 4); 
+                        bend = map(delta, 0, maxPress, 0, 8191 - strain / 4); 
                     }
                     else
                     {
-                        // bending downward
-                        bend = map(delta, 0, -15, 0, -4096 + strain); 
+                        bend = map(delta, 0, maxRelease, 0, -4096 + strain); 
                     }
 
                     bend = constrain(bend, -8192, 8191);
+
+                    // --- 自动回正逻辑保持不变 ---
+                    unsigned long currentTime = millis();
+                    float rateOfChange = 0.0;
+                    if (prevTime > 0 && currentTime > prevTime)
+                    {
+                        rateOfChange = (touchValue - prevTouchValue) / (currentTime - prevTime);
+                    }
+                    prevTime = currentTime;
 
                     bool shouldCorrect = false;
                     if (delta < 0)
@@ -149,24 +159,31 @@ public:
                     }
                     else
                     {
-                        currentBend = bend;
                         targetBend = bend;
                         isCorrecting = false;
-                        MIDI.pitchBend(bend, channel);
+                        
+                        // bend send with dead zone
+                        if (abs(targetBend - lastSentBend) > 100 || targetBend == 0) {
+                            MIDI.pitchBend(targetBend, channel);
+                            lastSentBend = targetBend;
+                        }
                     }
                 }
-
+                
                 if (isCorrecting)
                 {
-                    if (abs(currentBend - targetBend) > 10)
+                    if (abs(lastSentBend - targetBend) > 10)
                     {
-                        currentBend += (targetBend - currentBend) * correctionSpeed;
-                        MIDI.pitchBend(currentBend, channel);
+                        // linear interpolation for smooth correction
+                        int16_t nextVal = lastSentBend + (targetBend - lastSentBend) * correctionSpeed;
+                        MIDI.pitchBend(nextVal, channel);
+                        lastSentBend = nextVal;
                     }
                     else
                     {
                         isCorrecting = false;
-                        currentBend = targetBend;
+                        MIDI.pitchBend(targetBend, channel);
+                        lastSentBend = targetBend;
                     }
                 }
             }
