@@ -10,6 +10,7 @@
             "includePath": [
                 "D:/User/Documents/12_electronics/ArcPad/include",
                 "D:/User/Documents/12_electronics/ArcPad/src",
+                "D:/User/Documents/12_electronics/ArcPad/lib/Key",
                 "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/libraries/USB/src",
                 "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/tools/esp32-arduino-libs/esp32s3/include/newlib/platform_include",
                 "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/tools/esp32-arduino-libs/esp32s3/include/freertos/config/include",
@@ -246,7 +247,7 @@
                 "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/tools/esp32-arduino-libs/esp32s3/qio_qspi/include",
                 "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/cores/esp32",
                 "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/variants/esp32s3",
-                "D:/User/Documents/12_electronics/ArcPad/lib/Key",
+                "D:/User/Documents/12_electronics/ArcPad/lib/Bow",
                 "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/libraries/ArduinoOTA/src",
                 "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/libraries/AsyncUDP/src",
                 "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/libraries/DNSServer/src",
@@ -278,6 +279,7 @@
                 "path": [
                     "D:/User/Documents/12_electronics/ArcPad/include",
                     "D:/User/Documents/12_electronics/ArcPad/src",
+                    "D:/User/Documents/12_electronics/ArcPad/lib/Key",
                     "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/libraries/USB/src",
                     "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/tools/esp32-arduino-libs/esp32s3/include/newlib/platform_include",
                     "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/tools/esp32-arduino-libs/esp32s3/include/freertos/config/include",
@@ -514,7 +516,7 @@
                     "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/tools/esp32-arduino-libs/esp32s3/qio_qspi/include",
                     "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/cores/esp32",
                     "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/variants/esp32s3",
-                    "D:/User/Documents/12_electronics/ArcPad/lib/Key",
+                    "D:/User/Documents/12_electronics/ArcPad/lib/Bow",
                     "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/libraries/ArduinoOTA/src",
                     "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/libraries/AsyncUDP/src",
                     "C:/Users/BETAMOS/.platformio/packages/framework-arduinoespressif32/libraries/DNSServer/src",
