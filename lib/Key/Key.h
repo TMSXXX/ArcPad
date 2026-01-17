@@ -3,7 +3,8 @@
 
 #include <Arduino.h>
 #include <USBMIDI.h>
-
+#include <Wire.h>
+#include "Adafruit_MPR121.h"
 
 #define DEBUG_MODE false
 extern USBMIDI MIDI;
@@ -11,7 +12,9 @@ extern USBMIDI MIDI;
 class Key
 {
 private:
-    int pin;
+    Adafruit_MPR121* capSensor;
+    int electrodeID;
+    
     int note;
     int channel;
     int threshold;
@@ -30,19 +33,20 @@ private:
     int16_t currentBend = 0;
     int16_t targetBend = 0;
     bool isCorrecting = false;
-    float correctionSpeed = 0.1; // 10% per update
+    float correctionSpeed = 0.1; 
 
     // delta rate
-    float rateThreshold = 500.0;      // delta thres
-    int16_t minBendThreshold = -4000; // min bend thres
+    float rateThreshold = 50.0;       
+    int16_t minBendThreshold = -4000; 
 
     unsigned long lastDebounceTime = 0;
-    const int debounceDelay = 30; // ms
+    const int debounceDelay = 30;
 
 public:
-    Key(int pin, int note, int channel, int threshold)
+    Key(Adafruit_MPR121* sensor, int electrode, int note, int channel, int threshold)
     {
-        this->pin = pin;
+        this->capSensor = sensor;
+        this->electrodeID = electrode;
         this->note = note;
         this->channel = channel;
         this->threshold = threshold;
@@ -56,8 +60,13 @@ public:
 
     void update(int bowValue)
     {
-        int newtouchValue = touchRead(pin);
-        int touchValue = filterAlpha * prevTouchValue + (1 - filterAlpha) * newtouchValue; // IIR filter
+        int raw = capSensor->filteredData(electrodeID);
+        int base = capSensor->baselineData(electrodeID);
+        int newtouchValue = base - raw; 
+        
+        if (newtouchValue < 0) newtouchValue = 0;
+
+        int touchValue = filterAlpha * prevTouchValue + (1 - filterAlpha) * newtouchValue; 
         prevTouchValue = touchValue;
 
         if (millis() - lastDebounceTime > debounceDelay)
@@ -69,7 +78,7 @@ public:
                 isPlaying = true;
                 pressStartTime = millis();
                 pressureLock = false;
-                if(DEBUG_MODE) Serial.println("Note On: " + String(note));
+                if(DEBUG_MODE) Serial.println("Note On: " + String(note) + " Val:" + String(touchValue));
                 lastDebounceTime = millis();
             }
             else if (touchValue <= threshold && isPlaying)
@@ -85,7 +94,7 @@ public:
 
         if (isPlaying)
         {
-            MIDI.controlChange(7, bowValue, channel); // CC7
+            MIDI.controlChange(7, bowValue, channel);
             if (!pressureLock)
             {
                 if (millis() - pressStartTime > 300)
@@ -98,7 +107,6 @@ public:
             {
                 int delta = touchValue - basePressure;
 
-                // delta rate calculation
                 unsigned long currentTime = millis();
                 float rateOfChange = 0.0;
                 if (prevTime > 0 && currentTime > prevTime)
@@ -108,22 +116,23 @@ public:
                 prevTouchValue = touchValue;
                 prevTime = currentTime;
 
-                if (abs(delta) > 500)
+                // bend calculation
+                if (abs(delta) > 2) 
                 {
                     int16_t bend;
-
                     if (delta > 0)
                     {
-                        bend = map(delta, 0, 12000, 0, 8191 - strain / 4); // larger bend upwards
+                        // bending upward
+                        bend = map(delta, 0, 20, 0, 8191 - strain / 4); 
                     }
                     else
                     {
-                        bend = map(delta, 0, -10000, 0, -4096 + strain); // smaller bend downwards
+                        // bending downward
+                        bend = map(delta, 0, -15, 0, -4096 + strain); 
                     }
 
                     bend = constrain(bend, -8192, 8191);
 
-                    // edge case handling
                     bool shouldCorrect = false;
                     if (delta < 0)
                     {
@@ -147,7 +156,6 @@ public:
                     }
                 }
 
-                // correction process
                 if (isCorrecting)
                 {
                     if (abs(currentBend - targetBend) > 10)
