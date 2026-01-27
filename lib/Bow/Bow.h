@@ -15,17 +15,18 @@ private:
     int pin; // ADC
     float envelope = 0.;
 
-    float attackCoeff = 0.3;
+    float attackCoeff = 0.05;
     float releaseCoeff = 0.01;
-    float inputGain = 300.0;
+    float sustainCoeff = 0.001;
+    float inputGain = 280.0;
 
     bool isBowing = false;
-    float turnOnThreshold = 10.0;
-    float turnOffThreshold = 4.0;
+    float turnOnThreshold = 80.0;
+    float turnOffThreshold = 50.0;
 
     int lastSentVal = -1;
     int channel = 1;
-    int noiseThreshold = 5;
+    int noiseThreshold = 50;
 
 public:
     Bow(int pin)
@@ -46,12 +47,12 @@ public:
 
         // Amp
         float input = sqrt((float)cleanRaw * (float)inputGain);
-        // if (raw > 0) {
-        //         Serial.print("Raw:"); Serial.print(raw);
-        //         Serial.print(" | Clean:"); Serial.print(cleanRaw);
-        //         Serial.print(" | SqrtInput:"); Serial.print(input);
-        //         Serial.print(" | Threshold:"); Serial.println(turnOnThreshold);
-        //     }
+        if (raw > 0) {
+                Serial.print("Raw:"); Serial.print(raw);
+                Serial.print(" | Clean:"); Serial.print(cleanRaw);
+                Serial.print(" | SqrtInput:"); Serial.print(input);
+                Serial.print(" | Threshold:"); Serial.println(turnOnThreshold);
+            }
         // Gate
         if (!isBowing)
         {
@@ -68,7 +69,7 @@ public:
         }
         else
         {
-            if (input < turnOffThreshold && envelope < turnOffThreshold)
+            if (input < turnOffThreshold)
             {
                 isBowing = false;
                 input = 0;
@@ -81,7 +82,10 @@ public:
         }
         else
         {
-            envelope = envelope + (input - envelope) * releaseCoeff;
+            if (isBowing)
+                envelope = envelope + (input - envelope) * sustainCoeff;
+            else
+                envelope = envelope + (input - envelope) * releaseCoeff;
         }
 
         // clamp
