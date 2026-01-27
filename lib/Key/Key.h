@@ -102,7 +102,7 @@ public:
 
         if (isPlaying)
         {
-            MIDI.controlChange(7, bowValue, channel);
+            MIDI.controlChange(1, bowValue, channel);
             if (!pressureLock)
             {
                 if (millis() - pressStartTime > 300)
@@ -116,7 +116,7 @@ public:
                 int delta = iTouchValue - basePressure;
 
                 // delta calculate & dead zone
-                if (abs(delta) > 1) 
+                if (abs(delta) > 0.5) 
                 {
                     int16_t bend;
 
@@ -125,16 +125,19 @@ public:
 
                     if (delta > 0)
                     {
-                        bend = map(delta, 0, maxPress, 0, 8191 - strain / 4); 
+                        // quadratic curve for press
+                        float normalized = (float)delta / maxPress;
+                        bend = (int16_t)(pow(normalized, 2) * 8191);
                     }
                     else
                     {
-                        bend = map(delta, 0, maxRelease, 0, -4096 + strain); 
+                        // quadratic curve for release
+                        float normalized = (float)abs(delta) / abs(maxRelease);
+                        bend = (int16_t)(-pow(normalized, 2) * (6064 - strain));
                     }
 
                     bend = constrain(bend, -8192, 8191);
 
-                    // --- 自动回正逻辑保持不变 ---
                     unsigned long currentTime = millis();
                     float rateOfChange = 0.0;
                     if (prevTime > 0 && currentTime > prevTime)
